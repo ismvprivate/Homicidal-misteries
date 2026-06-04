@@ -1,0 +1,1030 @@
+/* App-level layout — screens override these as needed */
+
+/* Home screen */
+.home-screen {
+  text-align: center;
+  max-width: 460px;
+  width: 100%;
+}
+
+.home-screen .game-title {
+  font-size: clamp(2.8rem, 8vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-heading);
+  margin-bottom: var(--sp-2);
+  font-style: italic;
+}
+
+.home-screen .game-subtitle {
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: var(--sp-10);
+  opacity: 0.8;
+}
+
+.home-screen .mode-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-8);
+}
+
+.home-screen .room-join {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.home-screen .room-join .noir-input {
+  text-transform: uppercase;
+  font-size: 1.1rem;
+  letter-spacing: 0.25em;
+  text-align: center;
+  flex: 1;
+}
+
+/* Generating / waiting screen */
+.waiting-screen {
+  text-align: center;
+}
+
+.waiting-screen .status-text {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-top: var(--sp-4);
+}
+
+.waiting-screen .case-name {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-style: italic;
+  color: var(--amber);
+  margin-top: var(--sp-3);
+}
+
+/* Role screen */
+.role-screen {
+  text-align: center;
+  max-width: 560px;
+  width: 100%;
+}
+
+.role-screen .role-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-5);
+  margin-top: var(--sp-8);
+}
+
+@media (max-width: 480px) {
+  .role-screen .role-cards { grid-template-columns: 1fr; }
+}
+
+.role-card {
+  border: 1px solid var(--noir-border);
+  padding: var(--sp-8) var(--sp-6);
+  cursor: pointer;
+  background: var(--noir-surface);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  text-align: center;
+}
+
+.role-card:hover {
+  border-color: var(--red);
+  box-shadow: var(--shadow-red);
+  transform: translateY(-2px);
+}
+
+.role-card:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+.role-card:active { transform: scale(0.98); }
+
+.role-card .role-icon {
+  font-size: 2.2rem;
+  margin-bottom: var(--sp-4);
+  display: block;
+}
+
+.role-card .role-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: var(--sp-3);
+}
+
+.role-card .role-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Criminal setup */
+.criminal-setup {
+  width: 100%;
+  max-width: 900px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-8);
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .criminal-setup { grid-template-columns: 1fr; }
+}
+
+.secret-case-file {
+  background: var(--noir-dark);
+  border: 1px solid var(--red-dim);
+  padding: var(--sp-6);
+}
+
+.secret-case-file h2 {
+  font-size: 1.1rem;
+  color: var(--red-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: var(--sp-6);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-style: normal;
+}
+
+.case-detail-row {
+  display: flex;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.case-detail-row .detail-label {
+  min-width: 90px;
+  color: var(--amber);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.case-detail-row .detail-value {
+  color: var(--text-primary);
+}
+
+.secret-section {
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-6);
+  border-top: 1px solid var(--noir-border);
+}
+
+.secret-section h3 {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--red);
+  font-weight: 500;
+  margin-bottom: var(--sp-4);
+}
+
+.suspect-truth-item {
+  background: var(--noir-raised);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-3);
+  border-left: 2px solid var(--noir-line);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.suspect-truth-item.is-guilty {
+  border-left-color: var(--red);
+  background: rgba(139, 0, 0, 0.08);
+}
+
+.suspect-truth-item .suspect-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-bottom: var(--sp-2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.guilty-badge {
+  font-family: var(--font-body);
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  background: var(--red);
+  color: #fff;
+  padding: 1px 6px;
+  text-transform: uppercase;
+}
+
+/* Fake clue selector */
+.fake-target-selector {
+  background: var(--noir-surface);
+  border: 1px solid var(--noir-border);
+  padding: var(--sp-6);
+}
+
+.fake-target-selector h2 {
+  font-size: 1rem;
+  color: var(--text-heading);
+  margin-bottom: var(--sp-3);
+  font-family: var(--font-display);
+  font-style: italic;
+}
+
+.fake-target-selector p {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-6);
+  line-height: 1.6;
+}
+
+.target-suspect-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-6);
+}
+
+.target-suspect-btn {
+  background: var(--noir-raised);
+  border: 1px solid var(--noir-line);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  padding: var(--sp-3) var(--sp-4);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.target-suspect-btn:hover {
+  border-color: var(--red-dim);
+  background: rgba(139,0,0,0.08);
+}
+
+.target-suspect-btn.selected {
+  border-color: var(--red);
+  background: rgba(139,0,0,0.15);
+  color: #fff;
+}
+
+.target-suspect-btn .check { color: var(--red); }
+
+.ready-timer {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-4);
+  letter-spacing: 0.1em;
+}
+
+.ready-timer span {
+  color: var(--amber);
+  font-weight: 500;
+}
+
+/* Detective screen */
+.detective-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  min-height: 100svh;
+  max-height: 100svh;
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .detective-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    max-height: none;
+    overflow: visible;
+    min-height: 100svh;
+  }
+  /* Show action panel before case file so gameplay is immediately visible */
+  .action-panel { order: 1; }
+  .case-file-panel {
+    order: 2;
+    border-right: none;
+    border-top: 1px solid var(--noir-border);
+    /* Cap height so it doesn't push everything down */
+    max-height: 320px;
+    overflow-y: auto;
+  }
+}
+
+.detective-topbar {
+  grid-column: 1 / -1;
+  background: var(--noir-dark);
+  border-bottom: 1px solid var(--noir-border);
+  padding: var(--sp-4) var(--sp-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  flex-wrap: wrap;
+  position: relative;
+  padding-left: max(var(--sp-6), env(safe-area-inset-left));
+  padding-right: max(var(--sp-6), env(safe-area-inset-right));
+}
+
+@media (max-width: 480px) {
+  .detective-topbar { padding: var(--sp-3) var(--sp-4); gap: var(--sp-3); }
+  .detective-topbar .victim-info { display: none; }
+}
+
+.detective-topbar .case-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--text-heading);
+  letter-spacing: 0.02em;
+}
+
+.detective-topbar .victim-info {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+/* Left panel — case file */
+.case-file-panel {
+  background: var(--noir-dark);
+  border-right: 1px solid var(--noir-border);
+  overflow-y: auto;
+  padding: var(--sp-5) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.panel-section-title {
+  font-size: 0.6rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.panel-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--noir-border);
+}
+
+.case-overview p {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: var(--sp-2);
+}
+
+.clue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.clue-item {
+  background: var(--card-paper);
+  border-top: 2px solid var(--red);
+  padding: var(--sp-3) var(--sp-4);
+  position: relative;
+  transition: box-shadow 0.2s ease;
+}
+
+.clue-item.new-clue {
+  animation: clueAppear 0.5s ease;
+  border-top-color: var(--amber);
+}
+
+@keyframes clueAppear {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.clue-item p {
+  font-size: 0.75rem;
+  color: var(--card-text);
+  line-height: 1.5;
+  font-family: var(--font-body);
+}
+
+.clue-item .clue-id {
+  font-size: 0.6rem;
+  color: var(--card-faded);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: var(--sp-1);
+  display: block;
+}
+
+.suspect-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.suspect-mini-item {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--noir-raised);
+  border: 1px solid var(--noir-border);
+  font-size: 0.78rem;
+}
+
+.suspect-mini-item .suspect-mini-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-heading);
+  font-size: 0.88rem;
+}
+
+.suspect-mini-item .suspect-mini-role {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  margin-top: 2px;
+}
+
+/* Right panel — actions */
+.action-panel {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--noir-black);
+}
+
+.action-area {
+  flex: 1;
+  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.action-prompt {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-2);
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.action-btn {
+  background: var(--noir-surface);
+  border: 1px solid var(--noir-border);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  padding: var(--sp-4) var(--sp-5);
+  cursor: pointer;
+  text-align: left;
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.action-btn:hover {
+  border-color: var(--red);
+  background: rgba(139,0,0,0.08);
+  box-shadow: inset 0 0 0 1px var(--red-dim);
+}
+
+.action-btn:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.action-btn:active { transform: scale(0.99); }
+
+.action-btn.accent-amber {
+  border-color: var(--amber-dim);
+  color: var(--amber);
+}
+
+.action-btn.accent-amber:hover {
+  border-color: var(--amber);
+  background: rgba(200,149,42,0.08);
+  box-shadow: inset 0 0 0 1px var(--amber-dim);
+}
+
+.action-btn.crack-btn {
+  border-style: dashed;
+  border-color: var(--red-dim);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.action-btn.crack-btn:hover {
+  border-color: var(--red);
+  color: var(--text-primary);
+  background: rgba(139,0,0,0.1);
+  border-style: solid;
+}
+
+.action-btn .btn-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+.back-link {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: var(--sp-2) 0;
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  transition: color 0.15s ease;
+  margin-bottom: var(--sp-3);
+}
+
+.back-link:hover { color: var(--text-secondary); }
+
+/* Dialogue log */
+.dialogue-log {
+  border-top: 1px solid var(--noir-border);
+  padding: var(--sp-6);
+  background: var(--noir-dark);
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.log-entry {
+  border-left: 2px solid var(--noir-line);
+  padding-left: var(--sp-4);
+  animation: fadeIn 0.25s ease;
+}
+
+.log-entry .log-speaker {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--amber);
+  margin-bottom: var(--sp-1);
+}
+
+.log-entry .log-topic {
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-2);
+}
+
+.log-entry .log-text {
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  line-height: 1.65;
+}
+
+.log-entry.observation .log-speaker { color: var(--text-secondary); }
+
+/* Thinking / loading */
+.thinking-indicator {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+  padding: var(--sp-4) var(--sp-5);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  animation: fadeIn 0.2s ease;
+}
+
+/* Criminal panel */
+.criminal-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  min-height: 100svh;
+  max-height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(30, 0, 60, 0.15) 0%, transparent 50%),
+    var(--noir-black);
+}
+
+@media (max-width: 900px) {
+  .criminal-panel {
+    grid-template-columns: 1fr;
+    max-height: none;
+    overflow: visible;
+    min-height: 100svh;
+  }
+  /* Show powers before live feed on mobile so criminal can act immediately */
+  .criminal-powers { order: 1; }
+  .criminal-live-feed {
+    order: 2;
+    border-right: none;
+    border-top: 1px solid var(--noir-border);
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .criminal-topbar {
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .criminal-topbar > div:last-child {
+    gap: var(--sp-3) !important;
+    flex-wrap: wrap;
+  }
+}
+
+.criminal-topbar {
+  grid-column: 1 / -1;
+  background: var(--noir-dark);
+  border-bottom: 1px solid var(--noir-border);
+  padding: var(--sp-4) var(--sp-6);
+  padding-left: max(var(--sp-6), env(safe-area-inset-left));
+  padding-right: max(var(--sp-6), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.criminal-topbar .panel-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.criminal-live-feed {
+  background: var(--noir-dark);
+  border-right: 1px solid var(--noir-border);
+  overflow-y: auto;
+  padding: var(--sp-5);
+}
+
+.live-feed-entry {
+  border-left: 2px solid var(--noir-border);
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  font-size: 0.78rem;
+  animation: fadeIn 0.3s ease;
+}
+
+.live-feed-entry.interrogate { border-left-color: var(--amber-dim); }
+.live-feed-entry.examine     { border-left-color: var(--red-dim); }
+.live-feed-entry.scene       { border-left-color: var(--text-muted); }
+
+.live-feed-entry .feed-action {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-2);
+}
+
+.live-feed-entry .feed-question {
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-2);
+}
+
+.live-feed-entry .feed-response {
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+.live-feed-entry.hijacked .feed-response {
+  color: var(--amber);
+  font-style: italic;
+}
+
+/* Criminal powers */
+.criminal-powers {
+  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.criminal-powers h2 {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-3);
+  font-weight: 500;
+}
+
+.power-card {
+  background: var(--noir-surface);
+  border: 1px solid var(--noir-border);
+  padding: var(--sp-5);
+}
+
+.power-card .power-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--text-heading);
+  margin-bottom: var(--sp-2);
+}
+
+.power-card .power-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: var(--sp-4);
+}
+
+.power-charges {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  margin-top: var(--sp-3);
+}
+
+.power-charges .charge-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--red);
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.power-charges .charge-dot.spent {
+  background: var(--noir-line);
+}
+
+.hijack-input {
+  width: 100%;
+  background: var(--noir-raised);
+  border: 1px solid var(--noir-line);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  padding: var(--sp-3) var(--sp-4);
+  resize: vertical;
+  min-height: 80px;
+  outline: none;
+  margin-bottom: var(--sp-3);
+  /* iOS zoom prevention */
+  -webkit-text-size-adjust: 100%;
+}
+
+.hijack-input:focus { border-color: var(--red); }
+
+@media (max-width: 768px) {
+  .hijack-input { font-size: 16px; }
+}
+
+/* Accusation flow */
+.accusation-screen {
+  max-width: 600px;
+  width: 100%;
+  text-align: center;
+}
+
+.accusation-screen h2 {
+  font-size: 1.8rem;
+  font-style: italic;
+  color: var(--text-heading);
+  margin-bottom: var(--sp-2);
+}
+
+.accusation-screen .accusation-sub {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: var(--sp-8);
+}
+
+.accusation-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.selected-accusation-summary {
+  background: var(--noir-surface);
+  border: 1px solid var(--red-dim);
+  padding: var(--sp-5) var(--sp-6);
+  margin-bottom: var(--sp-6);
+  text-align: left;
+}
+
+.selected-accusation-summary .summary-row {
+  display: flex;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+  font-size: 0.8rem;
+}
+
+.selected-accusation-summary .summary-label {
+  min-width: 70px;
+  color: var(--amber);
+  font-weight: 500;
+}
+
+/* Result screen */
+.result-screen {
+  max-width: 760px;
+  width: 100%;
+  padding: var(--sp-10) var(--sp-6);
+}
+
+.result-verdict-banner {
+  text-align: center;
+  margin-bottom: var(--sp-10);
+}
+
+.result-verdict-banner .verdict-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-4);
+}
+
+.result-verdict-banner .verdict-outcome {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+}
+
+.verdict-outcome.correct { color: var(--amber); }
+.verdict-outcome.wrong   { color: var(--red-bright); }
+
+.result-verdict-text {
+  background: var(--noir-dark);
+  border-left: 3px solid var(--amber);
+  padding: var(--sp-5) var(--sp-6);
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+  text-align: left;
+  margin-bottom: var(--sp-8);
+}
+
+.scores-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-8);
+}
+
+@media (max-width: 480px) {
+  .scores-grid { grid-template-columns: 1fr; }
+}
+
+.score-card {
+  background: var(--noir-surface);
+  border: 1px solid var(--noir-border);
+  padding: var(--sp-6);
+  text-align: center;
+}
+
+.score-card .score-role {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-3);
+}
+
+.score-card .score-number {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-heading);
+}
+
+.score-card .score-number.high { color: var(--amber); }
+.score-card .score-number.low  { color: var(--red); }
+
+.score-card .score-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: var(--sp-1);
+}
+
+.clue-reveal-list {
+  margin-bottom: var(--sp-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.clue-reveal-item {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: var(--sp-4);
+  align-items: start;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--noir-surface);
+  border: 1px solid var(--noir-border);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 480px) {
+  .clue-reveal-item { grid-template-columns: 1fr; gap: var(--sp-2); }
+  .result-screen { padding: var(--sp-6) var(--sp-4); }
+}
+
+.clue-type-badge {
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border: 1px solid;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.clue-type-badge.real       { border-color: var(--amber-dim); color: var(--amber); }
+.clue-type-badge.misleading { border-color: var(--text-muted); color: var(--text-secondary); }
+.clue-type-badge.planted    { border-color: var(--red-dim); color: var(--red-bright); }
+
+.true-solution-reveal {
+  background: var(--noir-dark);
+  border: 1px solid var(--red-dim);
+  padding: var(--sp-6);
+  margin-bottom: var(--sp-8);
+}
+
+.true-solution-reveal h3 {
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--red);
+  font-weight: 500;
+  margin-bottom: var(--sp-5);
+}
+
+/* Error banner */
+.error-banner {
+  background: rgba(139,0,0,0.15);
+  border: 1px solid var(--red-dim);
+  color: var(--red-bright);
+  padding: var(--sp-3) var(--sp-5);
+  font-size: 0.8rem;
+  text-align: center;
+  animation: fadeIn 0.2s ease;
+}
+
+/* Room code display */
+.room-code-display {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: var(--amber);
+  text-align: center;
+}
+
+.room-code-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: var(--sp-2);
+}

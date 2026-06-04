@@ -1,0 +1,11 @@
+{
+  "name": "detective-game",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "server": "node server/index.js",
+    "server:dev": "node --watch server/index.js",
+    "client": "cd client && npm run dev",
+    "test-case": "cd server && node test-case-gen.js"
+  }
+}
