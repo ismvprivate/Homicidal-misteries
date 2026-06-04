@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "build": "cd client && npm install && npm run build",
+    "start": "cd server && npm install && node index.js",
     "server": "node server/index.js",
     "server:dev": "node --watch server/index.js",
     "client": "cd client && npm run dev",

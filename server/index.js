@@ -36,6 +36,10 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
+const clientDist = join(__dirname, "../client/dist");
+app.use(express.static(clientDist));
+app.get("*", (_req, res) => res.sendFile(join(clientDist, "index.html")));
+
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
 

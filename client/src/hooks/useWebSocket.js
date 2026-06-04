@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback, useState } from 'react';
 
-const WS_URL = 'ws://localhost:3001';
+const WS_URL = import.meta.env.VITE_WS_URL ||
+  `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
 
 export function useWebSocket(onMessage) {
   const wsRef = useRef(null);
