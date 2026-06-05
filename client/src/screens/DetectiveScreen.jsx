@@ -5,11 +5,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 // 'choose_location' | 'accuse_suspect' | 'accuse_motive' | 'accuse_confirm'
 
 const TOPICS = [
-  { key: 'alibi',                   label: 'Their alibi' },
-  { key: 'relationshipWithVictim',  label: 'Relationship with victim' },
-  { key: 'thatNight',               label: 'What happened that night' },
-  { key: 'financialMatters',        label: 'Financial matters' },
-  { key: 'otherSuspects',           label: "Their view of the others" },
+  { key: 'alibi',                   label: 'Their alibi',               hint: 'Where were they? Do the details hold up?' },
+  { key: 'relationshipWithVictim',  label: 'Relationship with victim',  hint: 'How well did they know the victim? Any tension?' },
+  { key: 'thatNight',               label: 'What happened that night',  hint: 'Walk me through it — look for inconsistencies.' },
+  { key: 'financialMatters',        label: 'Financial matters',         hint: 'Money, inheritance, debt — hidden motives.' },
+  { key: 'otherSuspects',           label: "Their view of the others",  hint: 'Who do they point at? Who do they protect?' },
 ];
 
 const LOCATIONS = [
@@ -31,12 +31,13 @@ export default function DetectiveScreen({
   const [selectedSuspect, setSelectedSuspect] = useState(null);
   const [selectedClue, setSelectedClue] = useState(null);
   const [clues, setClues] = useState(publicCase.clues || []);
-  const [newClueIds, setNewClueIds] = useState(new Set());
+  // newClueIds intentionally not tracked — would expose planted fakes to detective
   const [dialogueLog, setDialogueLog] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [motiveOptions, setMotiveOptions] = useState([]);
   const [selectedMotiveSuspect, setSelectedMotiveSuspect] = useState(null);
   const [selectedMotive, setSelectedMotive] = useState(null);
+  const [backfireSuspects, setBackfireSuspects] = useState(new Set());
   const logRef = useRef(null);
 
   // Register a dispatch function so App.jsx can forward WS messages here
@@ -52,16 +53,19 @@ export default function DetectiveScreen({
           text: msg.response,
         });
         if (onInterrogated) onInterrogated(msg.suspectName);
+        // Backfire hint: criminal over-intervened on this suspect
+        if (msg.backfireHint) {
+          setBackfireSuspects((prev) => new Set([...prev, msg.backfireHint]));
+        }
         setStep('choose_action');
         break;
       }
       case 'CLUE_EXAMINED': {
         setIsLoading(false);
-        const clueDesc = clues.find((c) => c.id === msg.clueId)?.description || msg.clueId;
         addLog({
           type: 'observation',
           speaker: 'Detective',
-          topic: 'Clue examination',
+          topic: clues.find((c) => c.id === msg.clueId)?.description || 'Clue examination',
           text: msg.observation,
         });
         setStep('choose_action');
@@ -84,7 +88,6 @@ export default function DetectiveScreen({
           if (prev.find((c) => c.id === msg.clue.id)) return prev;
           return [...prev, msg.clue];
         });
-        setNewClueIds((prev) => new Set([...prev, msg.clue.id]));
         break;
       }
       case 'MOTIVE_OPTIONS': {
@@ -95,6 +98,17 @@ export default function DetectiveScreen({
       }
       case 'JUDGING_ACCUSATION': {
         setIsLoading(true);
+        break;
+      }
+      case 'LEAD_ANALYSIS': {
+        setIsLoading(false);
+        addLog({
+          type: 'observation',
+          speaker: 'Case Analysis',
+          topic: 'Detective's notes',
+          text: msg.analysis,
+        });
+        setStep('choose_action');
         break;
       }
     }
@@ -181,6 +195,18 @@ export default function DetectiveScreen({
     send({ type: 'DETECTIVE_CHOICE', action: 'scene', location: loc });
   }
 
+  function analyzeLeads() {
+    if (dialogueLog.length === 0) return; // nothing gathered yet — would produce a useless analysis
+    setIsLoading(true);
+    send({ type: 'DETECTIVE_ANALYZE' });
+    addLog({
+      type: 'action',
+      speaker: 'Detective',
+      topic: 'Lead analysis',
+      text: 'Reviewing gathered evidence and testimony…',
+    });
+  }
+
   function startAccusation() {
     setStep('accuse_suspect');
   }
@@ -188,7 +214,7 @@ export default function DetectiveScreen({
   function chooseAccuseSuspect(name) {
     setSelectedMotiveSuspect(name);
     setIsLoading(true);
-    send({ type: 'REQUEST_MOTIVE_OPTIONS' });
+    send({ type: 'REQUEST_MOTIVE_OPTIONS', suspect: name });
   }
 
   function chooseMotive(motive) {
@@ -210,7 +236,8 @@ export default function DetectiveScreen({
     return (interrogationCounts[suspectName] || 0) >= 2;
   }
 
-  const canAccuse = questionsRemaining <= 8; // unlocked after 6+ used (14-8=6)
+  const canAccuse = questionsRemaining <= 6; // unlocked after 8+ used (14-6=8)
+  const forcedAccuse = questionsRemaining === 0; // no questions left — must accuse
 
   const victim = publicCase.victim;
 
@@ -249,7 +276,7 @@ export default function DetectiveScreen({
           </div>
           <div className="clue-list">
             {clues.map((clue) => (
-              <div key={clue.id} className={`clue-item${newClueIds.has(clue.id) ? ' new-clue' : ''}`}>
+              <div key={clue.id} className="clue-item">
                 <p>{clue.description}</p>
               </div>
             ))}
@@ -266,7 +293,14 @@ export default function DetectiveScreen({
           <div className="suspect-mini-list">
             {publicCase.suspects.map((s) => (
               <div key={s.name} className="suspect-mini-item">
-                <div className="suspect-mini-name">{s.name}</div>
+                <div className="suspect-mini-name">
+                  {s.name}
+                  {backfireSuspects.has(s.name) && (
+                    <span style={{ marginLeft: 6, fontSize: '0.6rem', color: 'var(--red-bright)', letterSpacing: '0.05em' }} title="Something feels off about their responses">
+                      ⚠ odd
+                    </span>
+                  )}
+                </div>
                 <div className="suspect-mini-role">{s.role}, {s.age}</div>
                 {interrogationCounts[s.name] > 0 && (
                   <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -285,28 +319,58 @@ export default function DetectiveScreen({
           {/* Step: choose action */}
           {step === 'choose_action' && !isLoading && (
             <>
-              <div className="action-prompt">Choose Your Next Move</div>
-              <div className="action-buttons">
-                <button className="action-btn" onClick={chooseInterrogate}>
-                  <span className="btn-icon">🗣️</span> Interrogate a Suspect
-                </button>
-                <button className="action-btn" onClick={chooseExamine}>
-                  <span className="btn-icon">🔎</span> Examine a Clue
-                </button>
-                <button className="action-btn" onClick={chooseScene}>
-                  <span className="btn-icon">📍</span> Investigate the Scene
-                </button>
-                {canAccuse && (
-                  <button className="action-btn accent-amber" onClick={startAccusation}>
-                    <span className="btn-icon">⚖️</span> Make Accusation
-                  </button>
-                )}
-                {!canAccuse && (
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', padding: 'var(--sp-3) var(--sp-5)', borderLeft: '1px solid var(--noir-line)' }}>
-                    Accusation unlocks after 6 questions used
+              {forcedAccuse ? (
+                <>
+                  <div className="action-prompt" style={{ color: 'var(--red-bright)' }}>
+                    Time's Up — You Must Make Your Accusation
                   </div>
-                )}
-              </div>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--sp-4)' }}>
+                    No questions remain. Make your final accusation now.
+                  </p>
+                  <button className="action-btn accent-amber" onClick={startAccusation}>
+                    <span className="btn-icon">⚖️</span> Make Final Accusation
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="action-prompt">Choose Your Next Move</div>
+                  <div className="action-buttons">
+                    <button className="action-btn" onClick={chooseInterrogate}>
+                      <span className="btn-icon">🗣️</span> Interrogate a Suspect
+                    </button>
+                    <button className="action-btn" onClick={chooseExamine}>
+                      <span className="btn-icon">🔎</span> Examine a Clue
+                    </button>
+                    <button className="action-btn" onClick={chooseScene}>
+                      <span className="btn-icon">📍</span> Investigate the Scene
+                    </button>
+                    <button
+                      className="action-btn"
+                      onClick={analyzeLeads}
+                      disabled={dialogueLog.length === 0}
+                      style={{ borderStyle: 'dashed', color: dialogueLog.length === 0 ? 'var(--text-muted)' : 'var(--text-secondary)', opacity: dialogueLog.length === 0 ? 0.5 : 1 }}
+                    >
+                      <span className="btn-icon">🧠</span>
+                      <span>
+                        Analyze Your Leads
+                        <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                          {dialogueLog.length === 0 ? 'Gather evidence first' : 'Free — no question used'}
+                        </span>
+                      </span>
+                    </button>
+                    {canAccuse && (
+                      <button className="action-btn accent-amber" onClick={startAccusation}>
+                        <span className="btn-icon">⚖️</span> Make Accusation
+                      </button>
+                    )}
+                    {!canAccuse && (
+                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', padding: 'var(--sp-3) var(--sp-5)', borderLeft: '1px solid var(--noir-line)' }}>
+                        Accusation unlocks after 8 questions used
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -341,7 +405,7 @@ export default function DetectiveScreen({
           {/* Step: choose topic */}
           {step === 'choose_topic' && (
             <>
-              <button className="back-link" onClick={() => setStep('choose_suspect')}>
+              <button className="back-link" onClick={() => { selectedTopicRef.current = null; setStep('choose_suspect'); }}>
                 ← Choose different suspect
               </button>
               <div className="action-prompt">
@@ -350,7 +414,15 @@ export default function DetectiveScreen({
               <div className="action-buttons">
                 {TOPICS.map((t) => (
                   <button key={t.key} className="action-btn" onClick={() => chooseTopic(t.key)}>
-                    <span className="btn-icon">❓</span> {t.label}
+                    <span className="btn-icon">❓</span>
+                    <span>
+                      {t.label}
+                      {t.hint && (
+                        <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                          {t.hint}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 ))}
                 {crackUnlocked(selectedSuspect) && (

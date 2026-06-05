@@ -22,13 +22,13 @@ export default function App() {
   const [questionsRemaining, setQuestionsRemaining] = useState(14);
   const [interrogationCounts, setInterrogationCounts] = useState({});
   const [actionLog, setActionLog] = useState([]);     // criminal's live feed
-  const [charges, setCharges] = useState({ fakeClueCharges: 2, hijackCharge: 1 });
+  const [charges, setCharges] = useState({ fakeClueCharges: 2, hijackCharge: 1, plantedIndices: [] });
+  const [influence, setInfluence] = useState({ points: 10, interventionCounts: {} });
   const [gameResult, setGameResult] = useState(null);
   const [error, setError] = useState(null);
 
-  // Incoming WS events from detective screen need to be forwarded there
-  // We use a simple callback registry approach
   const [detectiveDispatch, setDetectiveDispatch] = useState(null);
+  const [criminalDispatch, setCriminalDispatch] = useState(null);
 
   const handleMessage = useCallback((msg) => {
     setError(null);
@@ -71,10 +71,6 @@ export default function App() {
         // detective stays on 'generating' until GAME_START
         break;
 
-      case 'GENERATING_FAKE_CLUES':
-        // criminal waits — handled in CriminalSetup
-        break;
-
       case 'GAME_START':
         setPublicCase(msg.publicCase);
         setQuestionsRemaining(14);
@@ -91,13 +87,6 @@ export default function App() {
         setQuestionsRemaining(msg.remaining);
         break;
 
-      case 'CHARGES_UPDATE':
-        setCharges({
-          fakeClueCharges: msg.fakeClueCharges,
-          hijackCharge: msg.hijackCharge,
-        });
-        break;
-
       case 'DETECTIVE_ACTION_LOG':
         setActionLog((prev) => [...prev, msg]);
         break;
@@ -111,22 +100,42 @@ export default function App() {
         setError(msg.message);
         break;
 
-      // These are forwarded to DetectiveScreen via callback
+      // Forwarded to DetectiveScreen
       case 'NPC_RESPONSE':
       case 'CLUE_EXAMINED':
       case 'SCENE_INVESTIGATED':
       case 'NEW_CLUE_APPEARED':
       case 'MOTIVE_OPTIONS':
       case 'JUDGING_ACCUSATION':
-      case 'HIJACK_ACTIVE':
+      case 'LEAD_ANALYSIS':
         if (detectiveDispatch) detectiveDispatch(msg);
         break;
 
-      // Forwarded to CriminalSetup
-      case 'GENERATING_FAKE_CLUES':
+      // Forwarded to CriminalPanel
+      case 'HIJACK_INTERCEPT':
+      case 'HIJACK_INTERCEPT_EXPIRED':
+      case 'INFLUENCE_DECISION':
+      case 'INFLUENCE_EXPIRED':
+        if (criminalDispatch) criminalDispatch(msg);
         break;
+
+      case 'INFLUENCE_UPDATE':
+        setInfluence({ points: msg.influencePoints, interventionCounts: msg.interventionCounts ?? {} });
+        if (criminalDispatch) criminalDispatch(msg);
+        break;
+
+      // CHARGES_UPDATE goes to both panels (criminal sees charge change, detective panel doesn't use it)
+      case 'CHARGES_UPDATE':
+        setCharges({
+          fakeClueCharges: msg.fakeClueCharges,
+          hijackCharge: msg.hijackCharge,
+          plantedIndices: msg.plantedIndices ?? [],
+        });
+        if (criminalDispatch) criminalDispatch(msg);
+        break;
+
     }
-  }, [role, detectiveDispatch]);
+  }, [role, detectiveDispatch, criminalDispatch]);
 
   const { send, connected } = useWebSocket(handleMessage);
 
@@ -148,7 +157,8 @@ export default function App() {
     setQuestionsRemaining(14);
     setInterrogationCounts({});
     setActionLog([]);
-    setCharges({ fakeClueCharges: 2, hijackCharge: 1 });
+    setCharges({ fakeClueCharges: 2, hijackCharge: 1, plantedIndices: [] });
+    setInfluence({ points: 10, interventionCounts: {} });
     setGameResult(null);
     setError(null);
   }, []);
@@ -195,8 +205,10 @@ export default function App() {
           publicCase={publicCase}
           actionLog={actionLog}
           charges={charges}
+          influence={influence}
           send={send}
           questionsRemaining={questionsRemaining}
+          registerDispatch={setCriminalDispatch}
         />
       )}
 

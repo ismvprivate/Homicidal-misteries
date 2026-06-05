@@ -35,12 +35,18 @@ export function createRoom() {
     questionsRemaining: 14,
     interrogationCounts: {}, // suspectName → count
     conversationHistory: {}, // suspectName → [{role, content}]
+    examinedClues: [],       // [{ description, observation }]
+    sceneFindings: [],       // [{ location, detail }]
 
     // Criminal powers
     fakeClueChargesRemaining: 2,
     hijackChargeRemaining: 1,
-    hijackQueued: false,
-    hijackAnswer: null,
+    hijackPending: null, // { resolve, reject, timeout } when intercept is live
+
+    // Criminal influence system
+    influencePoints: 10,
+    interventionCounts: {}, // suspectName → number of interventions (for backfire hint)
+    influencePending: null, // { resolve } when decision window is live
   };
 
   rooms.set(code, room);

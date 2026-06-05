@@ -23,8 +23,12 @@ import {
   interrogateSuspect,
   examineClue,
   investigateScene,
+  analyzeLeads,
   generateMotiveOptions,
   judgeAccusation,
+  applyInterrogationInfluence,
+  applyClueInfluence,
+  applySceneInfluence,
 } from "./aiService.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -169,6 +173,12 @@ async function dispatch(ws, playerId, msg, conn) {
         type: "CHARGES_UPDATE",
         fakeClueCharges: room.fakeClueChargesRemaining,
         hijackCharge: room.hijackChargeRemaining,
+        plantedIndices: [],
+      }));
+      ws.send(JSON.stringify({
+        type: "INFLUENCE_UPDATE",
+        influencePoints: room.influencePoints,
+        interventionCounts: room.interventionCounts,
       }));
       break;
     }
@@ -179,7 +189,28 @@ async function dispatch(ws, playerId, msg, conn) {
       if (!conn) return;
       const room = getRoom(conn.roomCode);
       if (!room || room.phase !== "investigation") return;
+      if (room.questionsRemaining <= 0) {
+        ws.send(JSON.stringify({ type: "ERROR", message: "No questions remaining — make your accusation." }));
+        return;
+      }
       await handleDetectiveChoice(ws, conn, room, msg);
+      break;
+    }
+
+    // ── Lead analysis (free action — no question cost) ──────────────────────
+
+    case "DETECTIVE_ANALYZE": {
+      if (!conn) return;
+      const room = getRoom(conn.roomCode);
+      if (!room || room.phase !== "investigation") return;
+
+      const analysis = await analyzeLeads(
+        room.conversationHistory,
+        room.examinedClues,
+        room.sceneFindings,
+        room.caseData
+      );
+      ws.send(JSON.stringify({ type: "LEAD_ANALYSIS", analysis }));
       break;
     }
 
@@ -190,10 +221,12 @@ async function dispatch(ws, playerId, msg, conn) {
       const room = getRoom(conn.roomCode);
       if (!room) return;
 
-      const options = await generateMotiveOptions(room.caseData);
+      const accusedName = msg.suspect;
+      if (!accusedName) return;
+
+      const options = await generateMotiveOptions(accusedName, room.caseData);
       ws.send(JSON.stringify({
         type: "MOTIVE_OPTIONS",
-        suspects: room.caseData.suspects.map((s) => s.name),
         motives: shuffle(options),
       }));
       break;
@@ -231,8 +264,11 @@ async function dispatch(ws, playerId, msg, conn) {
       if (!room || room.phase !== "investigation") return;
       if (room.fakeClueChargesRemaining <= 0) return;
 
-      const clue = room.fakeClues[msg.chargeIndex];
+      const idx = msg.chargeIndex;
+      const clue = room.fakeClues[idx];
       if (!clue) return;
+      // Prevent planting the same clue twice
+      if (room.plantedClues.some((c) => c.id === clue.id)) return;
 
       room.fakeClueChargesRemaining--;
       room.plantedClues.push(clue);
@@ -251,26 +287,42 @@ async function dispatch(ws, playerId, msg, conn) {
         type: "CHARGES_UPDATE",
         fakeClueCharges: room.fakeClueChargesRemaining,
         hijackCharge: room.hijackChargeRemaining,
+        plantedIndices: room.plantedClues.map((c) => room.fakeClues.indexOf(c)),
       }));
       break;
     }
 
-    case "CRIMINAL_HIJACK": {
+    case "CRIMINAL_HIJACK_REPLY": {
       if (!conn) return;
       const room = getRoom(conn.roomCode);
       if (!room || room.phase !== "investigation") return;
-      if (room.hijackChargeRemaining <= 0) return;
+      if (!room.hijackPending) return;
 
-      room.hijackQueued = true;
-      room.hijackAnswer = (msg.fakeAnswer || "").slice(0, 200);
-      room.hijackChargeRemaining = 0;
+      const fakeAnswer = (msg.fakeAnswer || "").slice(0, 200).trim();
+      if (!fakeAnswer) return;
 
-      ws.send(JSON.stringify({ type: "HIJACK_ACTIVE" }));
-      ws.send(JSON.stringify({
-        type: "CHARGES_UPDATE",
-        fakeClueCharges: room.fakeClueChargesRemaining,
-        hijackCharge: 0,
-      }));
+      room.hijackPending.resolve({ hijacked: true, answer: fakeAnswer });
+      break;
+    }
+
+    case "CRIMINAL_HIJACK_PASS": {
+      if (!conn) return;
+      const room = getRoom(conn.roomCode);
+      if (!room || room.phase !== "investigation") return;
+      if (!room.hijackPending) return;
+
+      room.hijackPending.resolve({ hijacked: false });
+      break;
+    }
+
+    case "CRIMINAL_INFLUENCE_DECISION": {
+      if (!conn) return;
+      const room = getRoom(conn.roomCode);
+      if (!room || room.phase !== "investigation") return;
+      if (!room.influencePending) return;
+
+      // 'pass' = free, anything else = intervention
+      room.influencePending.resolve({ decision: msg.decision || "pass" });
       break;
     }
 
@@ -323,6 +375,48 @@ async function beginCaseGeneration(room, detectiveWs, criminalWs) {
   }
 }
 
+// ─── Influence Decision Window ────────────────────────────────────────────────
+
+// Sends an influence decision to the criminal and waits up to DECISION_WINDOW_MS for a reply.
+// Returns the chosen decision string ('pass', 'deflect', 'fake_detail', 'mislead', 'redirect', 'hide', 'plant').
+// Always resolves — defaults to 'pass' on timeout or if no criminal.
+async function waitForInfluenceDecision(room, criminal, decisionPayload) {
+  if (room.isSinglePlayer || !criminal || room.influencePoints <= 0) return "pass";
+
+  const DECISION_WINDOW_MS = 15000;
+
+  return new Promise((resolve) => {
+    let settled = false;
+
+    const timeout = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        room.influencePending = null;
+        sendToPlayer(criminal, { type: "INFLUENCE_EXPIRED" });
+        resolve("pass");
+      }
+    }, DECISION_WINDOW_MS);
+
+    room.influencePending = {
+      resolve: (result) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          room.influencePending = null;
+          resolve(result.decision || "pass");
+        }
+      },
+    };
+
+    sendToPlayer(criminal, {
+      ...decisionPayload,
+      type: "INFLUENCE_DECISION",
+      influencePoints: room.influencePoints,
+      timeoutSeconds: Math.ceil(DECISION_WINDOW_MS / 1000),
+    });
+  });
+}
+
 // ─── Detective Choice Handler ─────────────────────────────────────────────────
 
 async function handleDetectiveChoice(ws, conn, room, msg) {
@@ -338,48 +432,118 @@ async function handleDetectiveChoice(ws, conn, room, msg) {
     if (!room.conversationHistory[suspect]) room.conversationHistory[suspect] = [];
 
     const isCrack = topic === "crackQuestion";
+    const topicLabel = isCrack ? "(crack question)" : topic;
 
-    // Check hijack
-    if (room.hijackQueued) {
-      room.hijackQueued = false;
-      const fakeAnswer = room.hijackAnswer;
-      room.hijackAnswer = null;
-
-      decrementQuestions(room);
-      sendToPlayer(criminal, {
-        type: "DETECTIVE_ACTION_LOG",
-        action: "interrogate", suspect, topic: topic === "crackQuestion" ? "(crack)" : topic,
-        response: fakeAnswer, wasHijacked: true,
-      });
-      ws.send(JSON.stringify({
-        type: "NPC_RESPONSE",
-        suspectName: suspect,
-        response: fakeAnswer,
-        interrogationCount: room.interrogationCounts[suspect],
-      }));
-      broadcastQuestionsUpdate(room);
-      return;
-    }
-
-    const response = await interrogateSuspect(
+    // Run AI in background immediately
+    const aiPromise = interrogateSuspect(
       suspectData, topic, room.caseData, room.conversationHistory[suspect], isCrack
     );
 
-    // Keep a trimmed history for context (last 6 exchanges = 3 Q&A pairs)
-    room.conversationHistory[suspect].push(
-      { role: "user", content: isCrack ? `[Crack question: ${suspectData.crackQuestion}]` : `[Topic: ${topic}]` },
-      { role: "assistant", content: response }
-    );
-    if (room.conversationHistory[suspect].length > 12) {
-      room.conversationHistory[suspect] = room.conversationHistory[suspect].slice(-12);
+    // ── Hijack window (existing mechanic — 1-use, criminal writes the full answer)
+    let response;
+    let wasHijacked = false;
+
+    if (!room.isSinglePlayer && room.hijackChargeRemaining > 0 && criminal) {
+      const INTERCEPT_WINDOW_MS = 20000;
+
+      const criminalPromise = new Promise((resolve) => {
+        let settled = false;
+        const timeout = setTimeout(() => {
+          if (!settled) { settled = true; room.hijackPending = null; resolve({ hijacked: false }); }
+        }, INTERCEPT_WINDOW_MS);
+
+        room.hijackPending = {
+          resolve: (result) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeout);
+              room.hijackPending = null;
+              resolve(result);
+            }
+          },
+        };
+      });
+
+      sendToPlayer(criminal, {
+        type: "HIJACK_INTERCEPT",
+        suspect,
+        topic: topicLabel,
+        timeoutSeconds: Math.ceil(INTERCEPT_WINDOW_MS / 1000),
+      });
+
+      const criminalResult = await criminalPromise;
+
+      if (criminalResult.hijacked) {
+        room.hijackChargeRemaining = 0;
+        const chargesUpdate = {
+          type: "CHARGES_UPDATE",
+          fakeClueCharges: room.fakeClueChargesRemaining,
+          hijackCharge: 0,
+          plantedIndices: room.plantedClues.map((c) => room.fakeClues.indexOf(c)),
+        };
+        ws.send(JSON.stringify(chargesUpdate));
+        sendToPlayer(criminal, chargesUpdate);
+        response = criminalResult.answer;
+        wasHijacked = true;
+      } else {
+        sendToPlayer(criminal, { type: "HIJACK_INTERCEPT_EXPIRED" });
+        response = await aiPromise;
+      }
+    } else {
+      // ── Influence window: criminal can subtly modify the AI answer
+      const interventionCount = room.interventionCounts[suspect] || 0;
+
+      const decision = await waitForInfluenceDecision(room, criminal, {
+        actionType: "interrogate",
+        suspect,
+        topic: topicLabel,
+        options: [
+          { id: "pass",        label: "Let it play out",          cost: 0 },
+          { id: "deflect",     label: "Make them deflect",        cost: 2 },
+          { id: "fake_detail", label: "Add a fake detail",        cost: 3 },
+        ],
+      });
+
+      response = await aiPromise;
+
+      if (decision !== "pass" && room.influencePoints > 0) {
+        const cost = decision === "deflect" ? 2 : 3;
+        if (room.influencePoints >= cost) {
+          room.influencePoints -= cost;
+          room.interventionCounts[suspect] = interventionCount + 1;
+          response = await applyInterrogationInfluence(response, suspectData, topicLabel, decision, room.caseData);
+          sendToPlayer(criminal, {
+            type: "INFLUENCE_UPDATE",
+            influencePoints: room.influencePoints,
+            interventionCounts: room.interventionCounts,
+          });
+        }
+      }
+    }
+
+    if (!wasHijacked) {
+      room.conversationHistory[suspect].push(
+        { role: "user", content: isCrack ? `[Crack question: ${suspectData.crackQuestion}]` : `[Topic: ${topic}]` },
+        { role: "assistant", content: response }
+      );
+      if (room.conversationHistory[suspect].length > 12) {
+        room.conversationHistory[suspect] = room.conversationHistory[suspect].slice(-12);
+      }
+    }
+
+    // Backfire hint: if criminal intervened 3+ times on this suspect, detective gets a subtle tell
+    const interventionCount = room.interventionCounts[suspect] || 0;
+    let backfireHint = null;
+    if (!room.isSinglePlayer && interventionCount >= 3) {
+      backfireHint = suspect;
     }
 
     decrementQuestions(room);
     sendToPlayer(criminal, {
       type: "DETECTIVE_ACTION_LOG",
       action: "interrogate", suspect,
-      topic: isCrack ? "(crack question)" : topic,
-      response,
+      topic: topicLabel,
+      response, wasHijacked,
     });
 
     ws.send(JSON.stringify({
@@ -387,6 +551,7 @@ async function handleDetectiveChoice(ws, conn, room, msg) {
       suspectName: suspect,
       response,
       interrogationCount: room.interrogationCounts[suspect],
+      backfireHint,
     }));
     broadcastQuestionsUpdate(room);
     return;
@@ -397,7 +562,34 @@ async function handleDetectiveChoice(ws, conn, room, msg) {
     const clueData = room.allClues.find((c) => c.id === clue);
     if (!clueData) return;
 
-    const observation = await examineClue(clueData, room.caseData);
+    const aiObsPromise = examineClue(clueData, room.caseData);
+
+    const decision = await waitForInfluenceDecision(room, criminal, {
+      actionType: "examine",
+      clue: clueData.description,
+      options: [
+        { id: "pass",     label: "Let it play out",               cost: 0 },
+        { id: "mislead",  label: "Add misleading observation",    cost: 2 },
+        { id: "redirect", label: "Point to different suspect",    cost: 3 },
+      ],
+    });
+
+    let observation = await aiObsPromise;
+
+    if (decision !== "pass" && room.influencePoints > 0) {
+      const cost = decision === "mislead" ? 2 : 3;
+      if (room.influencePoints >= cost) {
+        room.influencePoints -= cost;
+        observation = await applyClueInfluence(observation, clueData, decision, room.caseData);
+        sendToPlayer(criminal, {
+          type: "INFLUENCE_UPDATE",
+          influencePoints: room.influencePoints,
+          interventionCounts: room.interventionCounts,
+        });
+      }
+    }
+
+    room.examinedClues.push({ description: clueData.description, observation });
     decrementQuestions(room);
     sendToPlayer(criminal, {
       type: "DETECTIVE_ACTION_LOG",
@@ -410,7 +602,34 @@ async function handleDetectiveChoice(ws, conn, room, msg) {
 
   // ── Scene investigation
   if (action === "scene" && location) {
-    const detail = await investigateScene(location, room.caseData);
+    const aiDetailPromise = investigateScene(location, room.caseData);
+
+    const decision = await waitForInfluenceDecision(room, criminal, {
+      actionType: "scene",
+      location,
+      options: [
+        { id: "pass",  label: "Let it play out",            cost: 0 },
+        { id: "hide",  label: "Hide a real finding",        cost: 2 },
+        { id: "plant", label: "Plant a fake detail",        cost: 3 },
+      ],
+    });
+
+    let detail = await aiDetailPromise;
+
+    if (decision !== "pass" && room.influencePoints > 0) {
+      const cost = decision === "hide" ? 2 : 3;
+      if (room.influencePoints >= cost) {
+        room.influencePoints -= cost;
+        detail = await applySceneInfluence(detail, location, decision, room.caseData);
+        sendToPlayer(criminal, {
+          type: "INFLUENCE_UPDATE",
+          influencePoints: room.influencePoints,
+          interventionCounts: room.interventionCounts,
+        });
+      }
+    }
+
+    room.sceneFindings.push({ location, detail });
     decrementQuestions(room);
     sendToPlayer(criminal, {
       type: "DETECTIVE_ACTION_LOG",
