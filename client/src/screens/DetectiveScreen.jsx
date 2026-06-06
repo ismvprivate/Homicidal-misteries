@@ -105,7 +105,7 @@ export default function DetectiveScreen({
         addLog({
           type: 'observation',
           speaker: 'Case Analysis',
-          topic: 'Detective's notes',
+          topic: "Detective's notes",
           text: msg.analysis,
         });
         setStep('choose_action');
